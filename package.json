@@ -1,0 +1,27 @@
+{
+  "name": "einvoice-bridge",
+  "version": "0.1.0",
+  "description": "Convert and validate e-invoice formats between countries (Turkey e-Fatura/UBL-TR, EU Peppol, Mexico CFDI, India GST).",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "einvoice-bridge": "bin/einvoice-bridge.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/atg06/einvoice-bridge.git"
+  }
+}
