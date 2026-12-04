@@ -19,7 +19,7 @@ Turkish e-Fatura (UBL-TR): 2 error(s)
 ```
 
 ## Install
-Not on the npm registry yet. Install it from GitHub (needs Node.js 18+ and git):
+**Install only from this GitHub repository.** We have no npm account, so `einvoice-bridge` is not on npm. A package with the same name there is not ours; do not use `npx einvoice-bridge` or `npm install einvoice-bridge`. Install from GitHub (needs Node.js 18+ and git):
 
 ```
 npm install -g github:atg06/einvoice-bridge
