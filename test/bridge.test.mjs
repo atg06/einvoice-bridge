@@ -39,3 +39,15 @@ test('TCKN and VKN checksums', () => {
   assert.equal(tcknOk('10000000146'), true); assert.equal(tcknOk('10000000147'), false); assert.equal(tcknOk('01234567890'), false);
   for (const v of ['3973535717', '2037637860', '2823097943', '2012460224']) assert.equal(vknOk(v), true, v); assert.equal(vknOk('3973535718'), false);
 });
+test('taxes other than KDV (for example ÖTV) are refused, not turned into Peppol VAT', () => {
+  const otv = '<cac:TaxSubtotal><cbc:TaxableAmount currencyID="EUR">1700.00</cbc:TaxableAmount><cbc:TaxAmount currencyID="EUR">17.00</cbc:TaxAmount><cbc:Percent>1</cbc:Percent><cac:TaxCategory><cac:TaxScheme><cbc:Name>ÖTV</cbc:Name><cbc:TaxTypeCode>0071</cbc:TaxTypeCode></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal></cac:TaxTotal>';
+  const m = read(TR.replace(/<\/cac:TaxSubtotal>\s*<\/cac:TaxTotal>/, '</cac:TaxSubtotal>' + otv));   // add ÖTV to the document-level tax total
+  assert.equal(m.vat.length, 2);
+  assert.throws(() => toPeppol(m, { buyerRef: 'PO-7781', buyerEndpoint: '0088:5790000435951' }), (e) => e.code === 'CONVERT' && /0071/.test(e.message));
+});
+test('an invoice without a totals block gives a plain conversion error, not a crash', () => {
+  const m = read(TR); m.totals = null;
+  assert.throws(() => toPeppol(m, { buyerRef: 'PO-7781', buyerEndpoint: '0088:5790000435951' }), (e) => e.code === 'CONVERT' && /LegalMonetaryTotal/.test(e.message));
+  const p = read(toPeppol(read(TR), { buyerRef: 'PO-7781', buyerEndpoint: '0088:5790000435951' })); p.totals = null;
+  assert.throws(() => toUblTr(p, { sellerVkn: '2037637860', buyerVkn: '10000000146' }), (e) => e.code === 'CONVERT' && /LegalMonetaryTotal/.test(e.message));
+});

@@ -11,6 +11,9 @@ const splitEp = (s) => { const m = /^(\d{4}):(.+)$/.exec(s || ''); return m ? { 
 export function toPeppol(m, o = {}) {
   if (m.kind !== 'invoice') fail('Only invoices can be converted for now (credit notes come later).');
   if (m.format === 'ubl-tr' && m.typeCode !== 'SATIS') fail(`Invoice type ${m.typeCode} cannot be converted yet; only SATIS (a normal sale).`);
+  if (!m.totals) fail('The invoice has no totals block (LegalMonetaryTotal), so it cannot be converted.');
+  const other = m.format === 'ubl-tr' && m.vat.find((x) => x.taxCode && x.taxCode !== '0015');
+  if (other) fail(`Tax ${other.taxName || ''} (code ${other.taxCode}) is not KDV; only KDV (0015) can be converted to Peppol VAT for now.`);
   if (m.vat.some((x) => !(x.rate > 0))) fail('Zero-rated or exempt tax (istisna) needs an exemption reason in Peppol; not supported yet.');
   const buyerRef = o.buyerRef || m.buyerRef, orderRef = m.orderRef;
   if (!buyerRef && !orderRef) fail('Peppol needs a buyer reference: ask your customer and pass --buyer-ref "...".');
@@ -44,6 +47,7 @@ export function toPeppol(m, o = {}) {
 export function toUblTr(m, o = {}) {
   if (m.kind !== 'invoice') fail('Only invoices can be converted for now.');
   if (m.typeCode && m.typeCode !== '380') fail(`Peppol invoice type ${m.typeCode} cannot be converted yet; only 380 (a normal invoice).`);
+  if (!m.totals) fail('The invoice has no totals block (LegalMonetaryTotal), so it cannot be converted.');
   if (m.vat.some((x) => x.cat && x.cat !== 'S')) fail('Only standard-rated VAT (category S) can be converted for now.');
   const sV = o.sellerVkn || m.seller.vkn, bV = o.buyerVkn || m.buyer.vkn;
   if (!sV) fail('UBL-TR needs the seller VKN or TCKN: pass --seller-vkn.');
