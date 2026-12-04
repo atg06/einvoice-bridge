@@ -4,11 +4,11 @@
 Plain-language errors instead of schema dumps. No dependencies, nothing uploaded.
 
 ```
-npx einvoice-bridge show    fatura.xml
-npx einvoice-bridge check   fatura.xml
-npx einvoice-bridge convert fatura.xml --to peppol --buyer-ref PO-7781 --buyer-endpoint 0088:5790000435951
-npx einvoice-bridge convert invoice.xml --to ubl-tr --seller-vkn 2037637860 --buyer-vkn 3973535717
-npx einvoice-bridge convert invoice.xml --to csv
+npx github:atg06/einvoice-bridge show    fatura.xml
+npx github:atg06/einvoice-bridge check   fatura.xml
+npx github:atg06/einvoice-bridge convert fatura.xml --to peppol --buyer-ref PO-7781 --buyer-endpoint 0088:5790000435951
+npx github:atg06/einvoice-bridge convert invoice.xml --to ubl-tr --seller-vkn 2037637860 --buyer-vkn 3973535717
+npx github:atg06/einvoice-bridge convert invoice.xml --to csv
 ```
 
 ```
@@ -17,6 +17,15 @@ Turkish e-Fatura (UBL-TR): 2 error(s)
   ✗ [BR-CO-17] Tax at 20% on 1700.00 should be 340.00, but it says 304.00.
   ✗ [BR-CO-14] The tax breakdown adds up to 304.00, but the tax total says 340.00.
 ```
+
+## Install
+Not on the npm registry yet. Install it from GitHub (needs Node.js 18+ and git):
+
+```
+npm install -g github:atg06/einvoice-bridge
+```
+
+Then run `einvoice-bridge ...`. To try it once without installing: `npx github:atg06/einvoice-bridge ...`
 
 ## Who it is for
 Turkish exporters who invoice EU customers. Since EU countries started requiring e-invoices (Belgium in 2026, then others),
