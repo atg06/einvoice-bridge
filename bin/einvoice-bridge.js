@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // einvoice-bridge: read, check and convert e-invoices (Turkish e-Fatura UBL-TR <-> EU Peppol BIS Billing 3.0).
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import { read } from '../src/model.js';
 import { check } from '../src/check.js';
 import { toPeppol, toUblTr, toCsv } from '../src/write.js';
@@ -8,6 +9,7 @@ import { toPeppol, toUblTr, toCsv } from '../src/write.js';
 const argv = process.argv.slice(2), flags = new Set(argv.filter((a) => a.startsWith('--')));
 const OPTS = ['--to', '--out', '--buyer-ref', '--buyer-endpoint', '--seller-endpoint', '--seller-vkn', '--buyer-vkn', '--profile', '--number', '--tax-office'];
 const val = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
+if (flags.has('--version')) { console.log(createRequire(import.meta.url)('../package.json').version); process.exit(0); }
 const [cmd, file] = argv.filter((a, i) => !a.startsWith('--') && !OPTS.includes(argv[i - 1]));
 const usage = () => { console.log(`einvoice-bridge - check and convert e-invoices (Turkish e-Fatura UBL-TR <-> EU Peppol BIS 3)
 
@@ -17,10 +19,11 @@ const usage = () => { console.log(`einvoice-bridge - check and convert e-invoice
   einvoice-bridge convert peppol.xml --to ubl-tr --seller-vkn 1234567890 --buyer-vkn 9876543217
   einvoice-bridge convert invoice.xml --to json|csv
 
-Options: --out file   --json   --profile TEMELFATURA|TICARIFATURA|IHRACAT   --number ABC2025000000001`); };
+Options: --out file   --json   --profile TEMELFATURA|TICARIFATURA|IHRACAT   --number ABC2025000000001   --version`); };
 if (!cmd || !file || flags.has('--help')) { usage(); process.exit(cmd ? 1 : 0); }
 const fmt = { 'ubl-tr': 'Turkish e-Fatura (UBL-TR)', peppol: 'Peppol BIS Billing 3.0', en16931: 'EN 16931 (UBL)', ubl: 'UBL 2.1 invoice', unknown: 'not a UBL invoice' };
 let m; try { m = read(fs.readFileSync(file, 'utf8')); } catch (e) { console.error('einvoice-bridge: cannot read ' + file + ': ' + e.message); process.exit(3); }
+if (m.format === 'unknown') { console.error(`einvoice-bridge: ${file} is not a UBL invoice or credit note (its root element is <${m.rootName || '?'}>).`); process.exit(3); }
 const money = (n) => (n == null ? '?' : (+n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const out = (s) => { if (val('--out')) { fs.writeFileSync(val('--out'), s); console.error('written: ' + val('--out')); } else process.stdout.write(s + '\n'); };
 

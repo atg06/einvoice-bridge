@@ -51,3 +51,22 @@ test('an invoice without a totals block gives a plain conversion error, not a cr
   const p = read(toPeppol(read(TR), { buyerRef: 'PO-7781', buyerEndpoint: '0088:5790000435951' })); p.totals = null;
   assert.throws(() => toUblTr(p, { sellerVkn: '2037637860', buyerVkn: '10000000146' }), (e) => e.code === 'CONVERT' && /LegalMonetaryTotal/.test(e.message));
 });
+test('a line discount (iskonto) is carried to Peppol and back, so the lines still add up', () => {
+  const disc = '<cac:AllowanceCharge><cbc:ChargeIndicator>false</cbc:ChargeIndicator><cbc:MultiplierFactorNumeric>0.1</cbc:MultiplierFactorNumeric><cbc:Amount currencyID="EUR">120.00</cbc:Amount><cbc:BaseAmount currencyID="EUR">1200.00</cbc:BaseAmount></cac:AllowanceCharge>';
+  const tr = TR.replace('<cbc:LineExtensionAmount currencyID="EUR">1200.00</cbc:LineExtensionAmount>', '<cbc:LineExtensionAmount currencyID="EUR">1080.00</cbc:LineExtensionAmount>' + disc)
+    .replace(/240\.00/g, '216.00').replace(/1200\.00<\/cbc:TaxableAmount>/, '1080.00</cbc:TaxableAmount>')
+    .replace(/1700\.00/g, '1580.00').replace(/340\.00/g, '316.00').replace(/2040\.00/g, '1896.00');
+  const m = read(tr); assert.equal(m.lines[0].allowance, 120); assert.deepEqual(check(m).errors, []); assert.deepEqual(check(m).warnings, []);
+  const p = read(toPeppol(m, { buyerRef: 'PO-7781', buyerEndpoint: '0088:5790000435951' }));
+  assert.equal(p.lines[0].allowance, 120); assert.deepEqual(check(p).errors, []); assert.deepEqual(check(p).warnings, [], JSON.stringify(check(p).warnings));
+  const t = read(toUblTr(p, { sellerVkn: '2037637860', buyerVkn: '3973535717', number: 'ABC2025000000124' }));
+  assert.equal(t.lines[0].allowance, 120); assert.deepEqual(check(t).warnings, []);
+  const broken = read(tr.replace('<cbc:Amount currencyID="EUR">120.00', '<cbc:Amount currencyID="EUR">20.00'));   // 100 × 12 − 20 is not 1080
+  assert.throws(() => toPeppol(broken, { buyerRef: 'x', buyerEndpoint: '0088:1' }), (e) => e.code === 'CONVERT' && /Line 1/.test(e.message));
+});
+test('the CLI says plainly when a file is not an invoice', async () => {
+  const { spawnSync } = await import('node:child_process'), { fileURLToPath } = await import('node:url'), os = await import('node:os'), path = await import('node:path');
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'eb-')), 'order.xml'); fs.writeFileSync(f, '<Order><ID>1</ID></Order>');
+  const p = spawnSync(process.execPath, [fileURLToPath(new URL('../bin/einvoice-bridge.js', import.meta.url)), 'check', f], { encoding: 'utf8' });
+  assert.equal(p.status, 3); assert.match(p.stderr, /not a UBL invoice or credit note \(its root element is <Order>\)/);
+});

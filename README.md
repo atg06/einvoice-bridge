@@ -45,9 +45,10 @@ those customers ask for Peppol. Also accountants and developers who need to know
   - **UBL-TR → Peppol:** For a normal sale (`SATIS`) with standard-rated KDV. Your VKN becomes Peppol address `9952:<VKN>` (Turkey VAT) and VAT number `TR<VKN>`. Data it cannot know, such as the buyer's Peppol address and buyer reference, it **asks for instead of inventing**. The result is checked again before it is written.
   - **Peppol → UBL-TR:** A **draft** e-Fatura (new ETTN, KDV 0015) that your özel entegratör or the GİB portal must sign and send.
   - **CSV / JSON:** One row per line, for spreadsheets and accounting imports.
+- A file that is not a UBL invoice is reported in one line (exit code 3). `--version` prints the version.
 
 ## Not yet (honest)
-- Tevkifat, istisna, iade, exempt or zero-rated VAT, credit notes, allowances per line, attachments, e-Arşiv specifics.
+- Tevkifat, istisna, iade, exempt or zero-rated VAT, credit notes, discounts or charges on the whole invoice, attachments, e-Arşiv specifics. (Line discounts, iskonto, are converted.)
 - This is **not** the official validator. Before sending, run the official Peppol validation or your integrator's check.
 - Mexico CFDI and India GST are on the roadmap; adapters are welcome.
 

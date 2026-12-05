@@ -15,6 +15,9 @@ export function toPeppol(m, o = {}) {
   const other = m.format === 'ubl-tr' && m.vat.find((x) => x.taxCode && x.taxCode !== '0015');
   if (other) fail(`Tax ${other.taxName || ''} (code ${other.taxCode}) is not KDV; only KDV (0015) can be converted to Peppol VAT for now.`);
   if (m.vat.some((x) => !(x.rate > 0))) fail('Zero-rated or exempt tax (istisna) needs an exemption reason in Peppol; not supported yet.');
+  if (m.totals.allowance || m.totals.charge) fail('Discounts or charges on the whole invoice (not on a line) cannot be converted yet.');
+  const off = m.lines.find((l) => l.qty != null && l.price != null && l.net != null && Math.abs(l.qty * l.price - (l.allowance || 0) - l.net) > 0.02);
+  if (off) fail(`Line ${off.id}: ${off.qty} × ${off.price} − discounts does not give the line amount ${off.net}; Peppol would reject it. Fix the line (or its charge) first.`);
   const buyerRef = o.buyerRef || m.buyerRef, orderRef = m.orderRef;
   if (!buyerRef && !orderRef) fail('Peppol needs a buyer reference: ask your customer and pass --buyer-ref "...".');
   const sEp = splitEp(o.sellerEndpoint) || m.seller.endpoint || (m.seller.vkn && m.seller.vknScheme === 'VKN' ? { scheme: '9952', id: m.seller.vkn } : null);
@@ -38,6 +41,7 @@ export function toPeppol(m, o = {}) {
     el('cac:TaxTotal', null, amt('TaxAmount', m.taxTotal, cur), m.vat.map((x) => el('cac:TaxSubtotal', null, amt('TaxableAmount', x.base, cur), amt('TaxAmount', x.amount, cur), el('cac:TaxCategory', null, v('cbc:ID', 'S'), v('cbc:Percent', x.rate), el('cac:TaxScheme', null, v('cbc:ID', 'VAT')))))),
     el('cac:LegalMonetaryTotal', null, amt('LineExtensionAmount', m.totals.lineExt, cur), amt('TaxExclusiveAmount', m.totals.taxExcl, cur), amt('TaxInclusiveAmount', m.totals.taxIncl, cur), amt('AllowanceTotalAmount', m.totals.allowance || null, cur), amt('ChargeTotalAmount', m.totals.charge || null, cur), amt('PrepaidAmount', m.totals.prepaid || null, cur), amt('PayableRoundingAmount', m.totals.rounding || null, cur), amt('PayableAmount', m.totals.payable, cur)),
     m.lines.map((l, i) => el('cac:InvoiceLine', null, v('cbc:ID', l.id || i + 1), v('cbc:InvoicedQuantity', l.qty, { unitCode: l.unit || 'C62' }), amt('LineExtensionAmount', l.net, cur),
+      l.allowance > 0 && el('cac:AllowanceCharge', null, v('cbc:ChargeIndicator', 'false'), v('cbc:AllowanceChargeReasonCode', '95'), v('cbc:AllowanceChargeReason', 'Discount'), amt('Amount', l.allowance, cur)),
       el('cac:Item', null, v('cbc:Description', l.description), v('cbc:Name', l.name), el('cac:ClassifiedTaxCategory', null, v('cbc:ID', 'S'), v('cbc:Percent', l.vatRate ?? m.vat[0]?.rate), el('cac:TaxScheme', null, v('cbc:ID', 'VAT')))),
       el('cac:Price', null, amt('PriceAmount', l.price ?? (l.qty ? l.net / l.qty : l.net), cur))))
   ).replace('<Invoice>', `<Invoice ${NS}>`);
@@ -68,6 +72,7 @@ export function toUblTr(m, o = {}) {
     el('cac:TaxTotal', null, amt('TaxAmount', m.taxTotal, cur), m.vat.map(tax)),
     el('cac:LegalMonetaryTotal', null, amt('LineExtensionAmount', m.totals.lineExt, cur), amt('TaxExclusiveAmount', m.totals.taxExcl, cur), amt('TaxInclusiveAmount', m.totals.taxIncl, cur), amt('AllowanceTotalAmount', m.totals.allowance || null, cur), amt('PayableAmount', m.totals.payable, cur)),
     m.lines.map((l, i) => el('cac:InvoiceLine', null, v('cbc:ID', l.id || i + 1), v('cbc:InvoicedQuantity', l.qty, { unitCode: l.unit || 'C62' }), amt('LineExtensionAmount', l.net, cur),
+      l.allowance > 0 && el('cac:AllowanceCharge', null, v('cbc:ChargeIndicator', 'false'), v('cbc:AllowanceChargeReason', 'İskonto'), amt('Amount', l.allowance, cur)),
       el('cac:TaxTotal', null, amt('TaxAmount', l.net * (l.vatRate ?? 0) / 100, cur), tax({ base: l.net, amount: l.net * (l.vatRate ?? 0) / 100, rate: l.vatRate })),
       el('cac:Item', null, v('cbc:Name', l.name)), el('cac:Price', null, amt('PriceAmount', l.price ?? l.net, cur))))
   ).replace('<Invoice>', `<Invoice ${NS}>`);

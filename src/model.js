@@ -44,7 +44,7 @@ export function read(xml) {
   const vat = tt ? all(tt, 'TaxSubtotal').map((s) => ({ base: num(s, 'TaxableAmount'), amount: num(s, 'TaxAmount'), rate: num(s, 'Percent') ?? num(s, 'TaxCategory/Percent'), cat: txt(s, 'TaxCategory/ID'), taxCode: txt(s, 'TaxCategory/TaxScheme/TaxTypeCode') || txt(s, 'TaxCategory/TaxScheme/ID'), taxName: txt(s, 'TaxCategory/TaxScheme/Name'), exemption: txt(s, 'TaxCategory/TaxExemptionReason'), exemptionCode: txt(s, 'TaxCategory/TaxExemptionReasonCode') })) : [];
   const mt = one(doc, 'LegalMonetaryTotal');
   return {
-    format, kind: credit ? 'credit-note' : 'invoice',
+    format, kind: credit ? 'credit-note' : 'invoice', rootName: doc.name,
     customization: txt(doc, 'CustomizationID'), profile: txt(doc, 'ProfileID'),
     id: txt(doc, 'ID'), uuid: txt(doc, 'UUID'), issueDate: txt(doc, 'IssueDate'), issueTime: txt(doc, 'IssueTime'), dueDate: txt(doc, 'DueDate') || txt(doc, 'PaymentMeans/PaymentDueDate'),
     typeCode: txt(doc, credit ? 'CreditNoteTypeCode' : 'InvoiceTypeCode'), currency: txt(doc, 'DocumentCurrencyCode'),
